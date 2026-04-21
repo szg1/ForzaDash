@@ -1,27 +1,64 @@
 # Forza Motorsport 7 Telemetry Dashboard
 
-1. Install dependencies:
+A Python-based telemetry receiver and web dashboard for Forza Motorsport 7.
+This application listens for UDP telemetry packets from the game, decodes them, and presents a comprehensive, real-time web dashboard displaying telemetry data.
+
+## Features
+
+- **Live Speed & RPM:** Real-time visualization of your vehicle's speed and engine RPM.
+- **G-Forces:** Total, X, Y, and Z axes G-force monitoring.
+- **Tire Telemetry:** Detailed map showing tire wear, slip ratio, temperature, and surface rumble.
+- **Driver Inputs:** Live indicators for throttle, brake, clutch, handbrake, and steering angle.
+- **Powertrain & Car Details:** Power, torque, boost, fuel levels, drivetrain type, and performance index.
+- **Race & Lap Timing:** Current, last, and best lap times, track position, and race distance.
+- **Support for multiple packet formats:** Auto-detects both `Sled` and `Car Dash` packet formats.
+
+## Prerequisites
+
+- Python 3.8+
+- Flask (`pip install Flask>=2.3`)
+
+## Installation
+
+1. Clone or download this repository.
+2. Navigate to the project directory.
+3. Install the required dependencies:
    ```bash
-   pip install -r requirements.txt
+   pip install -r src/requirements.txt
    ```
-2. Start the receiver (UDP defaults to 5606, HTTP to 8000):
-   ```bash
-   python3 telemetry_server.py
-   ```
-3. In Forza Motorsport 7 enable Data Out and point it to the machine running this script.
-4. Open the dashboard at http://localhost:8000 to view speed, G-force, tire slip/wear estimates, and suspension info.
 
-Environment variables `FORZA_UDP_PORT`, `FORZA_HTTP_HOST`, and `FORZA_HTTP_PORT` can override defaults. Pass the same values via the CLI flags `--udp-port`, `--host`, and `--port` if desired. Ensure the UDP port matches the “Data Out Port” you set inside Forza (5606 is the in-game default).
+## Usage
 
-## Game configuration tips
+Start the receiver and dashboard server. By default, it listens for UDP packets on port 5606 and serves the HTTP dashboard on port 8000.
 
-- `Options → HUD → Data Out`: turn *On*, set the IP to your Mac’s LAN address, and keep the port in sync with `--udp-port`.
-- Packet format can be `Sled` or `Car Dash`; the server auto-detects both and the header shows which packets are being parsed. `Car Dash` exposes extra values such as tire wear and temperatures, so choose it if you want those metrics on the dashboard.
-- Telemetry only flows once you’re on track. Staying in menus will keep the dashboard in the “Waiting for telemetry…” state.
-- macOS Firewall must allow incoming UDP on the selected port; either allow `/usr/bin/python3` when prompted or add a rule manually.
+```bash
+python3 src/telemetry_server.py
+```
 
-When telemetry is flowing you’ll see log lines like `DASH sample from 192.168.0.42:5606 — speed 140.3 km/h, RPM 6123` in the terminal. If the game shows packets sent but you don’t see those logs:
+You can optionally configure the host and ports via command-line arguments or environment variables:
+- `--host` (or `FORZA_HTTP_HOST`)
+- `--port` (or `FORZA_HTTP_PORT`)
+- `--udp-port` (or `FORZA_UDP_PORT`)
 
-1. Double-check the Xbox and Mac are on the same LAN/VLAN and that the IP wasn’t changed by DHCP.
-2. Verify nothing else is bound to that UDP port (`lsof -iUDP:5606` should show only this script).
-3. Try temporarily switching the packet format between `Car Dash` and `Sled`; both work, but the switch forces Forza to restart the stream.
+Once the server is running, open your web browser and navigate to:
+[http://localhost:8000](http://localhost:8000)
+
+## Game Configuration
+
+To enable telemetry output in Forza Motorsport 7:
+
+1. Go to **Options → HUD → Data Out**.
+2. Set **Data Out** to **On**.
+3. Set the **IP Address** to the LAN address of the machine running this dashboard.
+4. Set the **Port** to match the dashboard's UDP port (default is `5606`).
+5. Choose your preferred packet format (either `Sled` or `Car Dash`).
+   *Note: The server auto-detects both formats. However, `Car Dash` exposes extra metrics such as tire wear and temperatures, so it is recommended if you want those details on the dashboard.*
+
+## Troubleshooting
+
+- **No telemetry flowing?** Telemetry only flows once you are on track. Remaining in menus will keep the dashboard in a "Waiting for telemetry..." state.
+- **Packets sent but not received?**
+  - Ensure your Xbox/PC and the machine running the dashboard are on the same local network.
+  - Check your firewall to make sure it allows incoming UDP connections on the selected port (e.g., `5606`).
+  - Verify that no other application is bound to that UDP port (`lsof -iUDP:5606`).
+  - Try temporarily switching the packet format in-game between `Car Dash` and `Sled` to force a restart of the telemetry stream.
